@@ -57,15 +57,15 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0f131a);
-scene.fog = new THREE.Fog(0x0f131a, 5, 22);
+scene.fog = new THREE.Fog(0x0f131a, 8, 55);
 
-const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.05, 50);
+const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.05, 80);
 camera.position.set(0, EYE_HEIGHT, 0);
 
 // Lighting
 scene.add(new THREE.AmbientLight(0xdbeafe, 0.6));
-const spot = new THREE.SpotLight(0xfff4d6, 28, 25, Math.PI / 4, 0.45, 1.4);
-spot.position.set(0.3, 3.1, -0.8);
+const spot = new THREE.SpotLight(0xfff4d6, 32, 60, Math.PI / 4, 0.45, 1.1);
+spot.position.set(0.3, 3.4, -0.8);
 spot.castShadow = true;
 spot.shadow.mapSize.set(1024, 1024);
 spot.shadow.bias = -0.0005;
@@ -73,23 +73,23 @@ scene.add(spot);
 
 // Pub/Arena Room for depth perception
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, 30),
+  new THREE.PlaneGeometry(8, 60),
   new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.9 })
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.set(0, 0, -12);
+floor.position.set(0, 0, -26);
 floor.receiveShadow = true;
 scene.add(floor);
 
 const wallMat = new THREE.MeshStandardMaterial({ color: 0x161c26, roughness: 0.95 });
-const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(30, 5), wallMat);
+const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 8), wallMat);
 leftWall.rotation.y = Math.PI / 2;
-leftWall.position.set(-2.4, 2.5, -12);
+leftWall.position.set(-2.4, 4, -26);
 scene.add(leftWall);
 
-const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(30, 5), wallMat);
+const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 8), wallMat);
 rightWall.rotation.y = -Math.PI / 2;
-rightWall.position.set(2.4, 2.5, -12);
+rightWall.position.set(2.4, 4, -26);
 scene.add(rightWall);
 
 // Dartboard group
@@ -293,19 +293,27 @@ function launchDart(isCpu = false) {
     targetPoint = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, Math.max(0.5, tCam));
   }
 
-  const powerVal = isCpu ? 0.72 : state.power;
-  const speed = (12.0 + powerVal * 7.5) * Math.sqrt(state.targetDistance / BASE_DISTANCE);
-  const dx = targetPoint.x - startPos.x;
-  const dy = targetPoint.y - startPos.y;
-  const dz = targetPoint.z - startPos.z;
-  const horizDist = Math.hypot(dx, dz);
-  const flightTime = horizDist / speed;
-
+  const powerVal = isCpu ? 0.85 : state.power;
+  // Max speed 14.0 m/s -> physical max ballistic range (v^2 / g) = ~20 meters
+  const speed = 7.5 + powerVal * 6.5;
   const tremorSpread = isCpu ? 0 : Math.max(0, state.holdTime - 0.5) * 0.035;
-  const powerBias = isCpu ? 0 : (powerVal - 0.72) * 0.18;
-  const vy = (dy + 0.5 * GRAVITY * flightTime * flightTime) / flightTime + powerBias + (Math.random() - 0.5) * tremorSpread;
-  const vx = dx / flightTime + (Math.random() - 0.5) * (0.025 + tremorSpread);
-  const vz = dz / flightTime;
+
+  let vx, vy, vz;
+  if (isCpu) {
+    const dx = targetPoint.x - startPos.x;
+    const dy = targetPoint.y - startPos.y;
+    const dz = targetPoint.z - startPos.z;
+    const horizDist = Math.hypot(dx, dz);
+    const flightTime = horizDist / speed;
+    vy = (dy + 0.5 * GRAVITY * flightTime * flightTime) / flightTime;
+    vx = dx / flightTime;
+    vz = dz / flightTime;
+  } else {
+    const dir = targetPoint.clone().sub(startPos).normalize();
+    vx = dir.x * speed + (Math.random() - 0.5) * (0.025 + tremorSpread);
+    vy = dir.y * speed + (Math.random() - 0.5) * tremorSpread;
+    vz = dir.z * speed;
+  }
 
   const mesh = isCpu ? createDartMesh(0x38bdf8, 0x0284c7) : createDartMesh(0xf59e0b, 0xef4444);
   mesh.position.copy(startPos);
@@ -351,7 +359,7 @@ function updateAimFromEvent(e) {
   state.pointerPx.y = e.clientY;
   const x = (e.clientX / window.innerWidth) * 2 - 1;
   const y = -(e.clientY / window.innerHeight) * 2 + 1;
-  state.aimNdc.set(THREE.MathUtils.clamp(x, -0.85, 0.85), THREE.MathUtils.clamp(y, -0.85, 0.85));
+  state.aimNdc.set(THREE.MathUtils.clamp(x, -0.85, 0.85), THREE.MathUtils.clamp(y, -0.85, 0.96));
 }
 
 canvas.addEventListener('pointermove', (e) => {
@@ -442,9 +450,14 @@ function animate(now) {
 
   if (state.paused) return;
 
-  // Smoothly move dartboard to target distance
+  // Smoothly move dartboard to target distance & allow upward camera pitch for long arcs
   const desiredZ = -state.targetDistance;
   boardGroup.position.z = THREE.MathUtils.lerp(boardGroup.position.z, desiredZ, 1 - Math.exp(-5 * dt));
+
+  const targetPitch = state.mode === 'playing' && state.turn === 'player'
+    ? Math.max(0, state.aimNdc.y - 0.35) * 0.55
+    : 0;
+  camera.rotation.x = THREE.MathUtils.lerp(camera.rotation.x, targetPitch, 1 - Math.exp(-8 * dt));
 
   // Pending phase transitions (frame-loop driven, pause-safe)
   if (state.pendingPhase && state.mode === 'playing') {
