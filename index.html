@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>3D Darts — YouTube Playables</title>
+    <!-- YouTube Playables SDK: must load before any game scripts -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-card">
+          <span class="label">LEVEL</span>
+          <strong id="hud-level">1</strong>
+        </div>
+        <div class="hud-card">
+          <span class="label">DISTANCE</span>
+          <strong id="hud-distance">2.37 m</strong>
+        </div>
+        <div class="hud-card">
+          <span class="label">YOU</span>
+          <strong id="hud-player">0</strong>
+        </div>
+        <div class="hud-card">
+          <span class="label">CPU</span>
+          <strong id="hud-cpu">0</strong>
+        </div>
+        <div class="hud-card">
+          <span class="label">TOTAL</span>
+          <strong id="hud-total">0</strong>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio">
+          🔊
+        </button>
+      </div>
+
+      <div id="turn-banner" class="turn-banner">YOUR TURN</div>
+
+      <div class="hud-bottom">
+        <div id="darts-rack" class="darts-rack" aria-label="Darts remaining"></div>
+        <div class="power-wrap">
+          <span class="label">POWER</span>
+          <div class="power-bar">
+            <div id="power-fill" class="power-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="aim-reticle" class="aim-reticle" aria-hidden="true"></div>
+    <div id="callout" class="callout" aria-live="assertive"></div>
+
+    <div id="overlay" class="overlay visible">
+      <div class="overlay-card">
+        <p class="eyebrow">YOUTUBE PLAYABLES · 3D FPS</p>
+        <h1 id="overlay-title">3D Darts vs CPU</h1>
+        <p id="overlay-subtitle" class="subtitle">
+          Aim and hold to charge power (careful — holding too long makes your hand shake!).
+          Beat the CPU score in each level as the dartboard moves farther away.
+        </p>
+        <div id="overlay-stats" class="stats-grid hidden">
+          <div>
+            <span class="label">Level</span>
+            <strong id="stat-level">1</strong>
+          </div>
+          <div>
+            <span class="label">Score</span>
+            <strong id="stat-score">0</strong>
+          </div>
+          <div>
+            <span class="label">Best</span>
+            <strong id="stat-best">0</strong>
+          </div>
+        </div>
+        <button id="btn-action" class="primary-btn" type="button">Play</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
